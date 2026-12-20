@@ -1,0 +1,528 @@
+Novartis - Breast Cancer Progression Prediction
+Rank relative risk of earlier disease worsening from early clinical records
+
+Overview
+Your challenge is to predict whether and when breast cancer that has spread will get worse, and find what drives it, using data from just the first 99 days of treatment.
+
+Finding the right therapeutic approach is often trial and error. If care teams could tell early that one approach is failing, this could potentially support earlier treatment decisions.
+
+Start
+
+3 days ago
+Close
+
+3 months to go
+Merger & Entry
+Description
+When breast cancer spreads, care teams often can't tell for months whether a treatment is working. Progression-free survival (PFS) tracks how long a patient lives before the disease gets worse. It’s one of the main ways to evaluate new therapies.
+
+Today, PFS is estimated with statistical models built on established clinical and biomarker factors. These traditional methods may be time-consuming and miss nuances in patient responses. Newer approaches have the potential to uncover more complex patterns and interactions within the data.
+
+In this competition, your task is to predict PFS early, using a patient's history plus their first 99 days of treatment, including the first follow-up visit. That's when the answer matters most, and when there's the least to go on. Bring any method, from classic survival analysis to modern machine learning.
+
+You'll train your model on rarely shared real-world data from routine care, then test how well it generalizes across both real-world patients and tightly controlled clinical trials. The two sources differ sharply in completeness and structure, so a strong solution must bridge that gap. The dataset spans medical history, demographics, prior therapies, adverse events, and patient-reported outcomes.
+
+Accuracy is only part of the goal. You also want to learn which predictors matter most. New early stage indicators of progression could inform how future trials are designed and how real-world evidence is used to treat breast cancer.
+
+Can a patient's first few months of treatment reveal what comes next? Help them find out.
+
+Evaluation
+Submissions are evaluated using Domain-Stratified Harrell's Concordance Index (C-index) across the two clinical study settings in the test set:
+
+
+Within each STUDYTYPE stratum, concordance is computed identically to lifelines.utils.concordance_index(PROGRESSDAY, -prediction, PROGRESS). Higher predicted values in prediction represent higher risk of disease progression (shorter expected PROGRESSDAY). Higher scores are better, up to 1.0.
+
+Let 
+, 
+, and 
+ for subjects 
+ in the same study stratum:
+
+A pair 
+ is permissible if 
+ with 
+, or if 
+ with 
+ and 
+. Equal-time event pairs (
+ and 
+) are excluded.
+Each permissible pair contributes 1.0 if 
+, 0.5 if 
+, and 0.0 if 
+.
+The stratum C-index 
+ equals the sum of pair contributions divided by the total number of permissible pairs in that stratum.
+Computing Harrell's C-index separately inside each STUDYTYPE makes the competition score invariant to arbitrary additive or monotone shifts applied across study types while weighing clinical trial and observational ranking performance equally. Both the Public Leaderboard (35% of test subjects) and Private Leaderboard (65% of test subjects) contain stratified subsets of both STUDYTYPE = 1 and STUDYTYPE = 2.
+
+Submission Format
+Submit a UTF-8 CSV file with exactly two columns, USUBJID and prediction, containing one row for every patient in test.csv:
+
+USUBJID,prediction
+001234abcd567890,0.0
+00abcd1234ef5678,0.0
+USUBJID values must match test.csv with no missing or duplicate identifiers (row order is aligned automatically).
+prediction must contain finite numeric values (no missing strings, booleans, NaN, or Inf).
+Timeline
+December 17, 2026 - Start Date.
+March 11, 2027 - Entry Deadline. You must accept the competition rules before this date in order to compete.
+March 11, 2027 - Team Merger Deadline. This is the last day participants may join or merge teams.
+March 18, 2027 - Final Submission Deadline.
+All deadlines are at 11:59 PM UTC on the corresponding day unless otherwise noted. The competition organizers reserve the right to update the contest timeline if they deem it necessary.
+
+Prizes
+1st Place: $12,000
+2nd Place: $10,000
+3rd Place: $8,000
+4th Place: $5,000
+5th Place: $5,000
+6th Place: $5,000
+7th Place: $5,000
+Code Requirements
+
+
+Submissions to this competition must be made through Notebooks. In order for the "Submit" button to be active after a commit, the following conditions must be met:
+
+CPU Notebook <= 9 hours run-time
+GPU Notebook <= 9 hours run-time
+Internet access disabled
+Freely & publicly available external data is allowed, including pre-trained models
+Submission file must be named submission.csv
+Please see the Code Competition FAQ for more information on how to submit. And review the code debugging doc if you are encountering submission errors.
+
+Citation
+Christoph Kurz, Justina De Cesare, Paula Andrea, Ferenc Kiss, Ryan Holbrook, Addison Howard, and Ashley Oldacre. Novartis - Breast Cancer Progression Prediction. https://www.kaggle.com/competitions/novartis-breastcancer, 2026. Kaggle.
+
+
+
+Dataset Description
+This dataset covers advanced breast cancer patients treated on Ribociclib-based regimens across an observational registry (STUDYTYPE = 2) and an interventional clinical trial (STUDYTYPE = 1). All training and test patients belong to the Day-99 landmark risk set (PROGRESSDAY > 99): every patient remained under observation past Day 99, and all features stop at Day 99.
+
+Code Competition & Hidden Test Set
+Training (train.csv, train/<TABLE>.csv): 1,146 observational patients (STUDYTYPE = 2) with survival outcomes (PROGRESS, PROGRESSDAY), identical during interactive development and rerun scoring.
+Test (test.csv, sample_submission.csv, test/<TABLE>.csv): The download contains 6 synthetic placeholder patients (3 STUDYTYPE = 1, 3 STUDYTYPE = 2) exercising the schema, sparsity, and missingness edge cases below. During rerun scoring, test.csv, test/, and sample_submission.csv are replaced by the hidden test cohort of ~920 patients (~574 STUDYTYPE = 2, ~346 STUDYTYPE = 1). Read test files dynamically without hardcoding row counts or IDs.
+Train vs. test study shift: Because training contains only STUDYTYPE = 2, THERAPY5 and 59 other study-specific alias columns are all-zero in train.csv yet active for STUDYTYPE = 1 in the hidden test set. Conversely, QRSINTERV and PRINTERV in test/ECG.csv are always missing for STUDYTYPE = 1.
+Shared Conventions
+USUBJID: Deterministic 16-character lowercase hex patient ID present in every table, linking records within each split.
+*DAY columns: Days relative to treatment start (Baseline, Day 0). Negative values precede Baseline; all feature *DAY values are <= 99.
+Binary & masked fields: Binary indicators use 0 = No, 1 = Yes unless noted otherwise. Columns marked "masked" use anonymized indices with consistent clinical semantics across train and test.
+Files
+train.csv
+
+Patient-level baseline characteristics, observation-window safety/history counts, and survival targets (295 columns total, including USUBJID).
+
+STUDYTYPE - 1 = interventional trial, 2 = observational registry (always 2 in train.csv).
+ETHNIC - race/ethnicity (1 = Caucasian, 2 = Black, 3 = Asian, 97 = Unknown, 98 = Other).
+MENOSTAT - baseline menopausal status (1 = pre-/perimenopausal, 2 = postmenopausal).
+AGEGROUP - baseline age bracket (1 = <50, 2 = 50–<60, 3 = 60–<70, 4 = 70–<80, 5 = >=80 years).
+STAGEINIT, STAGEBSL - AJCC breast cancer stage at initial diagnosis and Baseline (0 = Stage 0, 1 = IA, 2 = IB, 3 = IIA, 4 = IIB, 5 = IIIA, 6 = IIIB, 7 = IIIC, 8 = IV).
+STAGEINITDAY - day of initial diagnosis staging.
+META, LOC - baseline metastatic and locally advanced disease indicators.
+METALOC[1-6] - metastatic involvement across 6 masked anatomical sites.
+RECSTATUS[1-3] - masked tumor receptor statuses (0 = Negative, 1 = Positive).
+HISTGRAD - histological tumor grade (1 = well differentiated, 2 = moderately differentiated, 3 = poorly differentiated, 4 = undifferentiated, 99 = Unknown).
+AEACNRIB - masked Ribociclib adverse-event dose action (1, 2, or blank if none recorded).
+SAECOUNT, SAESOC_[1-17], SAEHLG_[1-41] - observation-window Serious Adverse Event (SAE) total and masked MedDRA System Organ Class (SOC) / High Level Group (HLG) counts (HLG indices 13 and 22 absent). SOC/HLG columns are blank when a patient has no retained coded SAEs, including a small subset with SAECOUNT > 0 whose SAEs fell under rare MedDRA terms pruned during de-identification.
+CTCCOUNT, CTCSOC_[1-17], CTCHLG_[1-25] - observation-window CTCAE Grade >= 3 adverse event total and masked MedDRA SOC / HLG counts (SOC/HLG blank when CTCCOUNT == 0).
+MHCOUNT, MHSOC_[1-24], MHHLG_[1-72] - baseline medical history total and masked MedDRA SOC / HLG counts (SOC/HLG blank when MHCOUNT == 0).
+CMCOUNT, CMATC_[1-70] - observation-window concomitant medication total and masked WHO Anatomical Therapeutic Chemical (ATC) counts (index 65 absent).
+THERAPY[1-5] - baseline antineoplastic combination therapies: THERAPY1 = SERD (Fulvestrant), THERAPY2 = non-steroidal aromatase inhibitor (Anastrozole/Letrozole), THERAPY3 = steroidal aromatase inhibitor (Exemestane), THERAPY4 = chemotherapy, THERAPY5 = GnRH analogue (Goserelin).
+PROGRESS - target event indicator (1 = documented disease progression, 0 = right-censored without documented progression). train.csv only.
+PROGRESSDAY - target days from Baseline to progression or censoring (> 99). train.csv only.
+test.csv
+
+Same 293 feature columns as train.csv, excluding PROGRESS and PROGRESSDAY.
+
+sample_submission.csv
+
+Baseline submission aligned with test.csv, filled with 0.0.
+
+USUBJID - patient ID matching test.csv.
+prediction - predicted progression risk score (higher = shorter expected progression-free survival).
+Longitudinal & Prior-Therapy Tables
+Each [train/test]/<TABLE>.csv pair shares the schema below, links via USUBJID, and contains only records through Day 99. Patients may have zero, one, or multiple rows in any table.
+
+[train/test]/VS.csv
+
+Longitudinal vital signs, keyed by (USUBJID, VSTESTDAY).
+
+VSTESTDAY - assessment day.
+HRTRATE - sitting heart rate (bpm).
+DIABP - diastolic blood pressure (mmHg).
+SYSBP - systolic blood pressure (mmHg).
+WEIGHT - body weight (kg).
+HEIGHT - body height (cm).
+[train/test]/ECOG.csv
+
+Longitudinal Eastern Cooperative Oncology Group (ECOG) performance status assessments.
+
+ECOGDAY - assessment day.
+ECOG - performance grade (0 = fully active through 4 = completely disabled).
+[train/test]/ECG.csv
+
+Longitudinal 12-lead ECG recordings.
+
+ECGDAY - recording day.
+QTCFTIME - Fridericia heart-rate-corrected QT interval, QTcF (ms; a few extreme outliers remain unclipped as recorded).
+QTINTERV - uncorrected QT interval (ms).
+QTINTERCAT - QT interval category (1 = <480 ms, 2 = 480–500 ms, 3 = >500 ms).
+QRSINTERV, PRINTERV - QRS duration and PR/PQ interval (ms; always missing in STUDYTYPE = 1).
+RRINTERV - RR interval between consecutive beats (ms).
+EGHEARTRAT - ECG-derived ventricular heart rate (bpm).
+[train/test]/QS1.csv
+
+Longitudinal general cancer quality-of-life scores (EORTC QLQ-C30, 0–100 scale).
+
+QSDAY - questionnaire completion day.
+SCORE[1-3] - SCORE1 = global health / quality of life (higher is better), SCORE2 = functional summary (higher is better), SCORE3 = symptom burden (higher = more symptoms).
+[train/test]/QS2.csv
+
+Longitudinal breast-cancer-specific quality-of-life scores (EORTC QLQ-BR23, 0–100 scale).
+
+QSDAY - questionnaire completion day.
+SCORE[4-5] - SCORE4 = breast-cancer symptom summary (higher = more symptoms), SCORE5 = disease-specific functional summary (higher is better).
+[train/test]/PriorMED.csv
+
+Confirmed prior systemic antineoplastic therapy regimens.
+
+PTMEDNAM - masked prior systemic drug class (1–6).
+PTMEDSTARTDAY, PTMEDENDDAY - regimen start and end days (PTMEDENDDAY, PTMEDBRESP, and PTMEDREAS are masked to blank when PTMEDENDDAY > 99).
+PTMEDSET - clinical setting (1 = adjuvant, 2 = neoadjuvant, 3 = other).
+PTMEDBRESP - best tumor response (1 = Complete Response, 2 = Partial Response, 3 = Stable Disease, 4 = Progressive Disease).
+PTMEDREAS - discontinuation reason (1 = progression-induced, 2 = non-progression-induced).
+[train/test]/PriorRAD.csv
+
+Confirmed prior antineoplastic radiotherapy courses.
+
+RADIOSTARTDAY, RADIOENDDAY - radiotherapy start and end days.
+RADIOSET - clinical setting (1 = adjuvant, 2 = neoadjuvant, 3 = other).
+RADIOLOC - irradiated anatomical site (1 = Lymph nodes, 2 = Breast, 3 = Brain, 4 = Thorax, 5 = Abdomen, 6 = Other).
+[train/test]/PriorSUR.csv
+
+Confirmed prior cancer-related surgical procedures.
+
+SURGERYDAY - surgery day.
+SURGERYRESIDIS - post-surgical residual disease status (0 = No, 1 = Yes, 98 = Not applicable, 99 = Unknown).
+Files
+19 files
+
+Size
+1.16 MB
+
+Type
+csv
+
+License
+Subject to Competition Rules
+
+sample_submission.csv(145 B)
+
+2 of 2 columns
+
+
+USUBJID
+
+prediction
+6
+
+unique values
+6
+
+total values
+4795cdeb28d919b0
+0.0
+5cb6a749c9ebbc49
+0.0
+615ce78eb40c918b
+0.0
+6ce13da84ac72202
+0.0
+97cdfc22aa0886ca
+0.0
+be3f914c85201df6
+0.0
+No more data to show
+Data Explorer
+1.16 MB
+
+test
+
+train
+
+sample_submission.csv
+
+test.csv
+
+train.csv
+
+Summary
+19 files
+
+676 columns
+
+
+Download All
+Metadata
+License
+Subject to Competition Rules
+
+
+Models
+Most Usage
+TabPFN v2 models · default
+Prior Labs · Other · Classifier and regressor models for TabPFN version 2
+4 users · Best public score: 0.71
+
+
+
+Competition Rules
+ENTRY IN THIS COMPETITION CONSTITUTES YOUR ACCEPTANCE OF THESE OFFICIAL COMPETITION RULES.
+A. LEGALLY BINDING AGREEMENT
+The Competition named below is a skills-based competition to promote and further the field of data science. You must register via the Competition website (“Competition Website”) to enter. To enter the Competition, you must agree to these Official Competition Rules, which incorporate by reference the provisions and content of the Competition Website and any Specific Competition Rules herein (collectively, the "Rules"). Please read these Rules carefully before entry to ensure you understand and agree. You further agree that Submission (as defined below) in the Competition constitutes agreement to these Rules. You may not submit to the Competition and are not eligible to receive the prizes associated with this Competition unless you agree to these Rules. These Rules form a binding legal agreement between you and the Competition Sponsor with respect to the Competition. Your competition Submissions must conform to the requirements stated on the Competition Website. Your Submissions will be scored based on the evaluation metric described on the Competition Website. Subject to compliance with the Competition Rules, Prizes, if any, will be awarded to Participants (as defined below) with the best scores, based on the merits of the data science models submitted.
+
+You cannot sign up to Kaggle.com from multiple accounts and therefore you cannot enter or submit from multiple accounts.
+
+Unless otherwise stated in the Competition-Specific Rules below or prohibited by internal policies of the Competition Entities, employees, interns, contractors, officers and directors of Competition Entities may enter and participate in the Competition, but are not eligible to win any Prizes. "Competition Entities" means the Competition Sponsor, Kaggle Inc. (“Kaggle”), and their respective parent companies, subsidiaries and affiliates. If you are such a Participant from a Competition Entity, you are subject to all applicable internal policies of your employer with respect to your participation.
+
+B. COMPETITION-SPECIFIC TERMS AND RULES
+COMPETITION TITLE: Novartis - Breast Cancer Progression Prediction
+
+COMPETITION SPONSOR: Novartis Pharma GmbH
+
+COMPETITION SPONSOR ADDRESS: Sophie-Germain-Strasse 10, 90443 Nuremberg, Germany
+
+COMPETITION WEBSITE: https://www.kaggle.com/competitions/novartis-breastcancer/
+
+TOTAL PRIZES AVAILABLE: $50,000
+
+First Prize: $12,000
+
+Second Prize: $10,000
+
+Third Prize: $8,000
+
+4th to 7th Prize: $5,000 each
+
+WINNER LICENSE TYPE: Non-Exclusive
+
+DATA ACCESS AND USE: COMPETITION USE ONLY
+
+In addition to the provisions of the General Competition Rules below, you understand and agree to the Competition-Specific Rules required by the Competition Sponsor as set forth below:
+
+1. TEAM LIMITS
+a. The maximum Team (as defined below) size is five (5).
+
+b. Team mergers are allowed and can be performed by the Team leader. In order to merge, the combined Team must have a total Submission count less than or equal to the maximum allowed as of the Team Merger Deadline (as described below). The maximum allowed is the number of Submissions per day multiplied by the number of days the competition has been running.
+
+2. SUBMISSION LIMITS
+a. You may submit a maximum of three (3) Submissions per day.
+
+b. You may select up to two (2) Final Submissions (as defined below) for judging.
+
+3. COMPETITION TIMELINE
+Competition Timeline dates (including Entry Deadline, Final Submission Deadline, Start Date, and Team Merger Deadline, as applicable) are set forth on the Competition’s Overview > Timeline page.
+
+4. ELIGIBILITY CRITERIA
+a. Unless otherwise stated in the Competition-Specific Rules above or prohibited by internal policies of the Competition Entities, employees, interns, contractors, officers and directors of Competition Entities may enter and participate in the Competition, but are not eligible to win any Prizes. "Competition Entities" means the Competition Sponsor, Kaggle Inc., and their respective parent companies, subsidiaries and affiliates. If you are such a Participant from a Competition Entity, you are subject to all applicable internal policies of your employer with respect to your participation.
+
+b. Government Officials — Prize ineligibility. For compliance with applicable anti-bribery and corruption laws and the internal policies of Competition Sponsor, Government Officials may register and participate in the Competition but are not eligible to receive any Prize.
+
+i. For these purposes, a “Government Official” means any individual who: (i) is an officer, employee or other official of a national, regional or local government, government department or agency, or a state-owned or state-controlled entity, or who acts in an official capacity on behalf of any of the foregoing; and (ii) has actual or reasonably perceived influence over regulatory approvals, public procurement, reimbursement, pricing or other governmental decisions that could affect the business of Competition Sponsor, or (iii) any person defined as a government or public official under applicable local laws (including anti-bribery and corruption laws) and not already covered by any of the above.
+
+c. Healthcare Professionals and External Experts. Certain Prize winners may be practicing healthcare professionals (“HCPs”) or other external experts subject to healthcare and transparency regulations. For the purposes of this Competition, an HCP is any natural person who is a member of the medical, dental, pharmacy or nursing professions, or any other person who, in the course of his or her professional activities, may prescribe, purchase, supply or administer a medicinal product.
+
+i. For the avoidance of doubt, the definition includes: (i) any official or employee of a government agency or other organization (whether in the public or private sector) that may prescribe, purchase, supply or administer medicinal products; and (ii) any employee of a pharmaceutical company whose primary occupation is that of a practicing HCP.
+
+ii. Participation in the Competition is open to these individuals; however, where a potential Prize winner is an HCP or External Expert receiving the Prize in connection with their professional expertise, Competition Sponsor shall require additional steps before a Prize can be awarded. Prior to awarding or disbursing any Prize to an HCP or External Expert, Competition Sponsor shall conduct and document an appropriate compliance review in accordance with applicable laws, industry codes and internal policies. No Prize shall be awarded or disbursed unless all applicable compliance requirements have been satisfied.
+
+iii. In such cases: (i) the Prize will be treated as a transfer of value under applicable laws and industry codes; (ii) the winner may be asked to sign a standard engagement or disclosure agreement reflecting the nature of the Prize and any publication or reporting requirements; and (iii) if the winner is unwilling or unable to enter into such agreement, Competition Sponsor may decline to award the Prize to that individual and select an alternate winner in accordance with these Rules.
+
+5. COMPETITION DATA
+a. Data Access and Use.
+
+You may access and use the Competition Data only for participating in the Competition and on Kaggle.com forums. The Competition Sponsor reserves the right to disqualify any Participant who uses the Competition Data other than as permitted by the Competition Website and these Rules.
+
+b. Data Security. You agree to use reasonable and suitable measures to prevent persons who have not formally agreed to these Rules from gaining access to the Competition Data. You agree not to transmit, duplicate, publish, redistribute or otherwise provide or make available the Competition Data to any party not participating in the Competition. You agree to notify Kaggle immediately upon learning of any possible unauthorized transmission of or unauthorized access to the Competition Data and agree to work with Kaggle to rectify any unauthorized transmission or access.
+
+6. WINNERS’ LICENSE
+a. In furtherance of Section C(6) below, you hereby grant and will grant the Competition Sponsor the following license(s) with respect to your Submission if you are a Competition winner:
+
+Non-Exclusive: You hereby grant and will grant to Competition Sponsor, its affiliates and its designees a worldwide, non-exclusive, sub-licensable, transferable, fully paid-up, royalty-free, perpetual, irrevocable right to use, reproduce, modify, distribute, create derivative works of, publicly perform, publicly display, digitally perform, make, have made, sell, offer for sale and import your winning Submission and the source code used to generate the Submission, in any media now known or developed in the future, for any purpose whatsoever, commercial or otherwise, without further approval by or payment to you.
+
+b. For generally commercially available software that you used to generate your Submission that is not owned by you, but that can be procured by the Competition Sponsor at a cost that does not exceed the amount of a prize in the competition, you do not need to grant the license in the preceding Section for that software. You must identify the software, the applicable license terms, the method and cost of procurement, and any parameters or other information necessary for the Competition Sponsor to use or reproduce the winning Submission.
+
+c. You may be required by the Sponsor to provide a detailed description of how the winning Submission was generated, to the Competition Sponsor’s specifications, as outlined in Section B(8) (Winners’ Obligations). This may include a detailed description of methodology, where one must be able to reproduce the approach by reading the description, and includes a detailed explanation of the architecture, preprocessing, loss function, training details, hyper-parameters, etc. The description should also include a link to a code repository with complete and detailed instructions so that the results obtained can be reproduced.
+
+7. EXTERNAL DATA AND TOOLS
+a. Subject to Subsection (b) below, you may use data other than the Competition Data (“External Data”) to develop and test your Submissions. However, you will ensure the External Data is either publicly available and equally accessible to use by all Participants of the Competition for purposes of the competition at no cost to the other Participants, or satisfies the Reasonableness Standard as described in Subsection (b) below. The ability to use External Data under this Section does not limit your other obligations under these Competition Rules, including but not limited to Section B(8) (Winners’ Obligations).
+
+b. The use of External Data and models is acceptable unless specifically prohibited by the Competition Host. Because of the potential costs or restrictions (e.g., territorial restrictions or “geo restrictions”) associated with obtaining rights to use External Data or certain software and associated tools, their use must meet the Reasonableness Standard as described below. Also, regardless of the cost challenges as they might affect all Participants during the course of the competition, the costs of potentially procuring a license for software used to generate a Submission must also be considered. The Competition Host will employ an assessment of whether or not the following criteria can exclude the use of the particular LLM, dataset(s), or tool(s):
+
+i. The Competition Host will assess the excessive cost concern by applying a “reasonableness” standard (the “Reasonableness Standard”). The Reasonableness Standard will be determined by the Competition Host in consultation with Kaggle and applied by the Competition Host in light of certain criteria, including but not limited to, cost thresholds and accessibility. By way of example only, purchasing a license to use a proprietary dataset that exceeds the cost of a prize in the competition may not be considered reasonable.
+
+c. Automated Machine Learning Tools
+
+i. Individual Participants and Teams may use automated machine learning tool(s) (“AMLT”) (e.g., Google AutoML, H2O Driverless AI, etc.) to create a Submission, provided that the Participant or Team ensures that they have an appropriate license to the AMLT such that they are able to comply with the Competition Rules.
+
+8. WINNERS’ OBLIGATIONS
+a. As a condition to being awarded a Prize, a Prize winner must fulfill the following obligations:
+
+i. Deliver to the Competition Sponsor the final model's software code as used to generate the winning Submission and associated documentation and other materials as required. The delivered software code should follow these documentation guidelines, must be capable of generating the winning Submission, and contain a description of resources required to build and/or run the executable code successfully. For avoidance of doubt, delivered software code should include training code, inference code, and a description of the required computational environment.
+
+ii. To the extent that the final model’s software code includes generally commercially available software that is not owned by you, but that can be procured by the Competition Sponsor at a cost that does not exceed the amount of a prize in the competition, then instead of delivering the code for that software to the Competition Sponsor, you must identify that software, the applicable license terms, method for procuring it, and any parameters or other information necessary to replicate and use the winning Submission. Individual Participants and Teams who create a Submission using an AMLT may win a Prize. However, for clarity, the potential winner’s Submission must still meet the requirements of these Rules, including but not limited to Section B(6) (Winners’ License), Section B(8) (Winners’ Obligations), and Section C(14) (Warranty, Indemnity, and Release).
+
+b. Grant to the Competition Sponsor the license to the winning Submission stated in the Competition Specific Rules above, and represent that you have the unrestricted right to grant that license.
+
+c. Sign and return all Prize acceptance documents as may be required by Competition Sponsor or Kaggle, including without limitation: (a) eligibility certifications; (b) licenses, releases and other agreements required under the Rules; and (c) any tax forms or other tax-related documentation required under applicable law, including, where applicable, U.S. tax forms (such as IRS Form W-9 if U.S. resident, IRS Form W-8BEN if foreign resident, or future equivalents).
+
+9. GOVERNING LAW
+Unless otherwise provided in the Competition Specific Rules above, all claims arising out of or relating to these Rules will be governed by the laws of the Federal Republic of Germany, excluding its conflict of laws rules, and to the extent permitted by applicable law, will be subject to the exclusive jurisdiction of the competent courts in Nuremberg, Germany. Nothing in these Rules shall affect any mandatory rights or protections available to a participant under applicable law, including any mandatory rules regarding applicable law or jurisdiction. If any provision of these Rules is held to be invalid or unenforceable, all remaining provisions of the Rules will remain in full force and effect.
+
+10. SUBMISSION CODE REQUIREMENTS
+This Section B(10) supersedes Section C(6)(b) (Open Source) below. Because the Winner License Type for this Competition is Non-Exclusive, the Open Source licensing obligation in Section C(6)(b) does not apply; instead, winning Submissions and the source code used to generate them are licensed to Competition Sponsor in accordance with Section B(6) (Winners’ License) above. Input data, pretrained models, or other third-party materials are excluded from the license grant in Section B(6) to the extent that you do not own them or their applicable license terms do not permit such licensing, provided that if you are a Competition winner you must identify all such third-party materials and their applicable license terms, and any third-party materials incorporated into or required to use or reproduce the winning Submission must at least permit Competition Sponsor’s internal research, development, evaluation, and other internal business use.
+
+C. GENERAL COMPETITION RULES
+1. ELIGIBILITY
+a. To be eligible to enter the Competition, you must be (i) a registered account holder at Kaggle.com; (ii) not a resident of Crimea, so-called Donetsk People's Republic (DNR) or Luhansk People's Republic (LNR), Cuba, Iran, or North Korea; and (iii) not a person or representative of an entity under U.S. export controls or sanctions (see https://ofac.treasury.gov/).
+
+b. Competitions are open to residents of the United States and worldwide, except that if you are a resident of Crimea, so-called Donetsk People's Republic (DNR) or Luhansk People's Republic (LNR), Cuba, Iran, North Korea, or are subject to U.S. export controls or sanctions, you may not enter the Competition. Other local rules and regulations may apply to you, so please check your local laws to ensure that you are eligible to participate in skills-based competitions. If a winner is located in a country where prizes provided for the respective Competition cannot be awarded, then they are not eligible to receive a prize.
+
+c. If you are entering as a representative of a company, educational institution or other legal entity, or on behalf of your employer, these rules are binding on you, individually, and the entity you represent or where you are an employee. If you are acting within the scope of your employment, or as an agent of another party, you warrant that such party or your employer has full knowledge of your actions and has consented thereto, including your potential receipt of a Prize. You further warrant that your actions do not violate your employer's or entity's policies and procedures.
+
+d. The Competition Sponsor reserves the right to verify eligibility and to adjudicate on any dispute at any time. If you provide any false information relating to the Competition concerning your identity, residency, mailing address, telephone number, email address, ownership of right, or information required for entering the Competition, you may be immediately disqualified from the Competition.
+
+2. SPONSOR AND HOSTING PLATFORM
+The Competition is sponsored by Competition Sponsor named above. The Competition is hosted on behalf of Competition Sponsor by Kaggle. Kaggle is an independent contractor of Competition Sponsor, and is not a party to this or any agreement between you and Competition Sponsor. You understand that Kaggle has no responsibility with respect to selecting the potential Competition winner(s) or awarding any Prizes. Kaggle will perform certain administrative functions relating to hosting the Competition, and you agree to abide by the provisions relating to Kaggle under these Rules. As a Kaggle.com account holder and user of the Kaggle competition platform, remember you have accepted and are subject to the Kaggle Terms of Use in addition to these Rules.
+
+3. COMPETITION PERIOD
+For the purposes of Prizes, the Competition will run from the Start Date and time to the Final Submission Deadline (such duration, the “Competition Period”). The Competition Timeline is subject to change, and Competition Sponsor may introduce additional hurdle deadlines during the Competition Period. Any updated or additional deadlines will be publicized on the Competition Website. It is your responsibility to check the Competition Website regularly to stay informed of any deadline changes. YOU ARE RESPONSIBLE FOR DETERMINING THE CORRESPONDING TIME ZONE IN YOUR LOCATION.
+
+4. COMPETITION ENTRY
+a. NO PURCHASE REQUIRED TO ENTER OR WIN. To enter the Competition, you must register on the Competition Website prior to the Entry Deadline, and follow the instructions for developing and entering your Submission through the Competition Website. Your Submissions must be made in the manner and format, and in compliance with all other requirements, stated on the Competition Website (the "Requirements"). Submissions must be received before any Submission deadlines stated on the Competition Website. Submissions not received by the stated deadlines will not be eligible to receive a Prize.
+
+b. Submissions may not use or incorporate information from hand labeling or human prediction of the validation dataset or test data records.
+
+c. If the Competition is a multi-stage competition with temporally separate training and/or test data, one or more valid Submissions may be required during each Competition stage in the manner described on the Competition Website in order for the Submissions to be Prize eligible.
+
+d. Submissions are void if they are in whole or part illegible, incomplete, damaged, altered, counterfeit, obtained through fraud, or late. Competition Sponsor reserves the right to disqualify any entrant who does not follow these Rules, including making a Submission that does not meet the Requirements.
+
+5. INDIVIDUALS AND TEAMS
+a. Individual Account. You may make Submissions only under one unique Kaggle.com account. You will be disqualified if you make Submissions through more than one Kaggle.com account, or attempt to falsify an account to act as your proxy. You may submit up to the maximum number of Submissions per day as specified on the Competition Website.
+
+b. Teams. If permitted under the Competition Website guidelines, multiple individuals may collaborate as a Team; however, you may join or form only one Team. Each Team member must be a single individual with a separate Kaggle.com account. You must register individually for the Competition before joining a Team. You must confirm your Team membership to make it official by responding to the Team notification message sent to your Kaggle.com account. Team membership may not exceed the Maximum Team Size stated on the Competition Website.
+
+c. Team Merger. Teams (or individual Participants) may request to merge via the Competition Website. Team mergers may be allowed provided that: (i) the combined Team does not exceed the Maximum Team Size; (ii) the number of Submissions made by the merging Teams does not exceed the number of Submissions permissible for one Team at the date of the merger request; (iii) the merger is completed before the earlier of: any merger deadline or the Competition deadline; and (iv) the proposed combined Team otherwise meets all the requirements of these Rules.
+
+d. Private Sharing. No private sharing outside of Teams. Privately sharing code or data outside of Teams is not permitted. It's okay to share code if made available to all Participants on the forums.
+
+6. SUBMISSION CODE REQUIREMENTS
+a. Private Code Sharing. Unless otherwise specifically permitted under the Competition Website or Competition Specific Rules above, during the Competition Period, you are not allowed to privately share source or executable code developed in connection with or based upon the Competition Data or other source or executable code relevant to the Competition (“Competition Code”). This prohibition includes sharing Competition Code between separate Teams, unless a Team merger occurs. Any such sharing of Competition Code is a breach of these Competition Rules and may result in disqualification.
+
+b. Open Source. You hereby license your Submission and the source code used to generate the Submission under the Open Source Initiative license presented on the Competition Website (see http://www.opensource.org) that in no event limits commercial use of such code or model containing or depending on such code. Input data, pretrained models or other third-party materials are excluded to the extent that you do not own them or their applicable license terms do not permit such licensing. You must identify all such third-party materials and the applicable license terms if you are a Competition winner. Any third-party materials incorporated into or required to use or reproduce the Submission must at least permit the Competition Sponsor's internal research, development, evaluation and other internal business use.
+
+c. For generally commercially available software that you used to generate your Submission that is not owned by you, but that can be procured by the Competition Sponsor at a cost that does not exceed the amount of a prize in the competition, you do not need to grant the license in the preceding Section for that software.
+
+7. DETERMINING WINNERS
+a. Each Submission will be scored and/or ranked by the evaluation metric, stated on the Competition Website. During the Competition Period, the current ranking will be visible on the Competition Website's Public Leaderboard. The potential winner(s) are determined solely by the leaderboard ranking on the Private Leaderboard, subject to compliance with these Rules. The Public Leaderboard will be based on the public test set and the Private Leaderboard will be based on the private test set.
+
+b. In the event of a tie, the Submission that was entered first to the Competition will be the winner. In the event a potential winner is disqualified for any reason, the Submission that received the next highest score rank will be chosen as the potential winner.
+
+8. NOTIFICATION OF WINNERS & DISQUALIFICATION
+a. The potential winner(s) will be notified by email.
+
+b. If a potential winner (i) does not respond to the notification attempt within one (1) week from the first notification attempt or (ii) notifies Kaggle within one week after the Final Submission Deadline that the potential winner does not want to be nominated as a winner or does not want to receive a Prize, then, in each case (i) and (ii), such potential winner will not receive any Prize, and an alternate potential winner will be selected from among all eligible entries received based on the Competition’s judging criteria.
+
+c. In case (i) and (ii) above, Kaggle may disqualify the Participant. However, in case (ii) above, if requested by Kaggle, such potential winner may provide code and documentation to verify the Participant’s compliance with these Rules. If the potential winner provides code and documentation to the satisfaction of Kaggle, the Participant will not be disqualified pursuant to this paragraph.
+
+d. Competition Sponsor reserves the right to disqualify any Participant from the Competition if the Competition Sponsor reasonably believes that the Participant has attempted to undermine the legitimate operation of the Competition by cheating, deception, or other unfair playing practices or abuses, threatens or harasses any other Participants, Competition Sponsor or Kaggle.
+
+e. A disqualified Participant may be removed from the Competition leaderboard, at Kaggle's sole discretion. If a Participant is removed from the Competition Leaderboard, additional winning features associated with the Kaggle competition platform, for example Kaggle points or medals, may also not be awarded.
+
+f. The final leaderboard list will be publicly displayed at Kaggle.com. Determinations of Competition Sponsor are final and binding.
+
+9. PRIZES
+a. Prize(s) are as described on the Competition Website and are only available for winning during the time period described on the Competition Website. The odds of winning any Prize depends on the number of eligible Submissions received during the Competition Period and the skill of the Participants.
+
+b. All Prizes are subject to Competition Sponsor's review and verification of the Participant’s eligibility and compliance with these Rules, and the compliance of the winning Submissions with the Submissions Requirements. In the event that the Submission demonstrates non-compliance with these Competition Rules, Competition Sponsor may at its discretion take either of the following actions: (i) disqualify the Submission(s); or (ii) require the potential winner to remediate within one week after notice all issues identified in the Submission(s) (including, without limitation, the resolution of license conflicts, the fulfillment of all obligations required by software licenses, and the removal of any software that violates the software restrictions).
+
+c. A potential winner may decline to be nominated as a Competition Winner in accordance with Section C(8)(b).
+
+d. Potential winners must return all required Prize acceptance documents within two (2) weeks following notification of such required documents, or such potential winner will be deemed to have forfeited the prize and another potential winner will be selected. Prize(s) will be awarded within approximately thirty (30) days after receipt by Competition Sponsor or Kaggle of the required Prize acceptance documents. Transfer or assignment of a Prize is not allowed.
+
+e. You are not eligible to receive any Prize if you do not meet the Eligibility requirements in Section C(1).
+
+f. If a Team wins a monetary Prize, the Prize money will be allocated in even shares between the eligible Team members, unless the Team unanimously opts for a different Prize split and notifies Kaggle before Prizes are issued.
+
+10. TAXES
+ALL TAXES IMPOSED ON PRIZES ARE THE SOLE RESPONSIBILITY OF THE WINNERS. Payments to potential winners are subject to the express requirement that they submit all documentation requested by Competition Sponsor or Kaggle for compliance with applicable state, federal, local and foreign (including provincial) tax reporting and withholding requirements. Prizes will be net of any taxes that Competition Sponsor is required by law to withhold. If a potential winner fails to provide any required documentation or comply with applicable laws, the Prize may be forfeited and Competition Sponsor may select an alternative potential winner. Any winners who are U.S. residents will receive an IRS Form-1099 in the amount of their Prize.
+
+11. GENERAL CONDITIONS
+You will comply with all applicable federal, state, provincial and local laws and regulations.
+
+12. PUBLICITY
+You grant to Kaggle and its affiliates an unrestricted, sublicensable, assignable, irrevocable, perpetual, worldwide, royalty-free license to your name, voice, image, persona, likeness, and performance in any audio, visual, and audiovisual recordings (including, but not limited to, photographs, digital images, digital video, digital audio, video tape, and audio tape) taken or to be taken of you by or on behalf of Kaggle (the “Content”) in the Competition listed above. This license includes without limitation the right to (i) reproduce, create derivative works of, and otherwise use the Content, in whole or in part, in any manner or in combination with any other material (the “Works”); and (ii) publicly display, publicly perform, sell, rent, distribute (directly or indirectly), transmit, or broadcast the Works. You further acknowledge that this license grants Kaggle the right to include Content in end-of-the-year recaps, Kaggle events, award show submissions, and fixed media for award shows. You waive all rights and release Kaggle from, and hold Kaggle harmless from, any claim, whether now known or unknown, relating to the use and exploitation of the Content.
+
+13. PRIVACY
+a. You acknowledge and agree that Competition Sponsor and Kaggle may collect, store, share and otherwise use personally identifiable information provided by you during the Kaggle.com account registration process and the Competition, including but not limited to, name, mailing address, phone number, and email address (“Personal Information”). Kaggle acts as an independent controller with regard to its collection, storage, sharing, and other use of this Personal Information, and will use this Personal Information in accordance with its Privacy Policy, including for administering the Competition. As a Kaggle.com account holder, you have the right to request access to, review, rectification, portability or deletion of any personal data held by Kaggle about you by logging into your account and/or contacting Kaggle Support.
+
+b. As part of Competition Sponsor performing this contract between you and the Competition Sponsor, Kaggle will transfer your Personal Information to Competition Sponsor, which acts as an independent controller with regard to this Personal Information. As a controller of such Personal Information, Competition Sponsor agrees to comply with all EU data protection obligations with regard to your Personal Information. Kaggle will transfer your Personal Information to Competition Sponsor in the country specified in the Competition Sponsor Address listed above, which may be a country outside the country of your residence. Such country may not have privacy laws and regulations similar to those of the country of your residence. Competition Sponsor acts as an independent controller and will use the personal data provided to carry out this contract. To learn more about data protection rights and the handling of personal data at Novartis, further information can be found in the General Privacy Policy: https://www.novartis.com/de-de/sites/novartis_de/files/241024_Datenschutzerklaerung_Lieferanten_clean.pdf.
+
+c. You are not entitled to de-anonymize or attempt to de-anonymize Competition Data provided by Competition Sponsor, may it be by linking the Competition Data with other information or in any other way. If you discover that the Competition Data permits the identification of natural persons or contains personal information, you are obliged to inform Competition Sponsor immediately and to cease using the Competition Data.
+
+14. WARRANTY, INDEMNITY AND RELEASE
+a. You warrant that your Submission is your own original work and, as such, you are the sole and exclusive owner and rights holder of the Submission, and you have the right to make the Submission and grant all required licenses. You agree not to make any Submission that: (i) infringes any third party proprietary rights, intellectual property rights, industrial property rights, personal or moral rights or any other rights, including without limitation, copyright, trademark, patent, trade secret, privacy, publicity or confidentiality obligations, or defames any person; or (ii) otherwise violates any applicable law.
+
+b. To the maximum extent permitted by applicable law, you indemnify and agree to keep indemnified Competition Entities at all times from and against any liability, claims, demands, losses, damages, costs and expenses resulting from any of your acts, defaults or omissions and/or a breach of any warranty set forth herein. To the maximum extent permitted by applicable law, you agree to defend, indemnify and hold harmless the Competition Entities from and against any and all claims, actions, suits or proceedings, as well as any and all losses, liabilities, damages, costs and expenses (including reasonable attorneys' fees) arising out of or accruing from: (i) your Submission or other material uploaded or otherwise provided by you that infringes any third party proprietary rights, intellectual property rights, industrial property rights, personal or moral rights or any other rights, including without limitation, copyright, trademark, patent, trade secret, privacy, publicity or confidentiality obligations, or defames any person; (ii) any misrepresentation made by you in connection with the Competition; (iii) any non-compliance by you with these Rules or any applicable law; (iv) claims brought by persons or entities other than the parties to these Rules arising from or related to your involvement with the Competition; and (v) your acceptance, possession, misuse or use of any Prize, or your participation in the Competition and any Competition-related activity.
+
+c. To the maximum extent permitted by applicable law, you hereby release Competition Entities from any liability associated with: (a) any malfunction or other problem with the Competition Website; (b) any error in the collection, processing, or retention of any Submission; or (c) any typographical or other error in the printing, offering or announcement of any Prize or winners. Nothing in these Rules shall exclude or limit liability where such liability cannot be excluded or limited under applicable law.
+
+15. INTERNET
+Competition Entities are not responsible for any malfunction of the Competition Website or any late, lost, damaged, misdirected, incomplete, illegible, undeliverable, or destroyed Submissions or entry materials due to system errors, failed, incomplete or garbled computer or other telecommunication transmission malfunctions, hardware or software failures of any kind, lost or unavailable network connections, typographical or system/human errors and failures, technical malfunction(s) of any telephone network or lines, cable connections, satellite transmissions, servers or providers, or computer equipment, traffic congestion on the Internet or at the Competition Website, or any combination thereof, which may limit a Participant’s ability to participate.
+
+16. RIGHT TO CANCEL, MODIFY OR DISQUALIFY
+If for any reason the Competition is not capable of running as planned, including infection by computer virus, bugs, tampering, unauthorized intervention, fraud, technical failures, or any other causes which corrupt or affect the administration, security, fairness, integrity, or proper conduct of the Competition, Competition Sponsor and Kaggle each reserves the right to cancel, terminate, modify or suspend the Competition. Competition Sponsor and Kaggle each further reserves the right to disqualify any Participant who tampers with, undermines, or otherwise damages the submission process or any other part of the Competition or Competition Website. Any attempt by a Participant to deliberately damage any website, including the Competition Website, or undermine the legitimate operation of the Competition is a violation of criminal and civil laws. Should such an attempt be made, Competition Sponsor and Kaggle each reserves the right to disqualify and seek damages, equitable relief, and any available remedy from any such Participant to the fullest extent of the applicable law.
+
+17. NOT AN OFFER OR CONTRACT OF EMPLOYMENT
+Under no circumstances will the entry of a Submission, the awarding of a Prize, or anything in these Rules be construed as an offer or contract of employment with Competition Sponsor or any of the Competition Entities. You acknowledge that you have submitted your Submission voluntarily and not in confidence or in trust. You acknowledge that no confidential, fiduciary, agency, employment or other similar relationship is created between you and Competition Sponsor or any of the Competition Entities by your acceptance of these Rules or your entry of your Submission.
+
+18. DEFINITIONS
+"Competition Data" are the data or datasets available from the Competition Website for the purpose of use in the Competition, including any prototype or executable code provided on the Competition Website. The Competition Data will contain private and public test sets. Which data belongs to which set will not be made available to Participants. Competition Data provided by Competition Sponsor will be fully anonymized.
+
+An “Entry” is when a Participant has joined, signed up, or accepted the rules of a competition. Entry is required to make a Submission to a competition.
+
+“Final Submission” is the Submission selected by the user, or automatically selected by Kaggle in the event not selected by the user, that is/are used for final placement on the competition leaderboard.
+
+“Participant” or “Participant User” is an individual who participates in a competition by entering the competition and making a Submission.
+
+“Private Leaderboard” is a ranked display of Participants’ Submission scores against the private test set. The Private Leaderboard determines the final standing in the competition.
+
+“Public Leaderboard” is a ranked display of Participants’ Submission scores against a representative sample of the test data. This leaderboard is visible throughout the competition.
+
+“Sponsor” is responsible for hosting the competition, which includes but is not limited to providing the data for the competition, determining winners, and enforcing competition rules.
+
+“Submission” is anything provided by the Participant to the Sponsor to be evaluated for competition purposes and determine leaderboard position. A Submission may be made as a model, notebook, prediction file, or other format as determined by the Sponsor.
+
+“Team” is one or more Participants participating together in a Kaggle competition, by officially merging together as a Team within the competition platform.
+
+Rules
+
+
+Submissions
+Select up to 2 submissions that will count towards your final leaderboard score. If less than 2 are selected, Kaggle will automatically select from your best scoring submissions. Learn More
+
+Auto-selection candidates
+
+0/2
+
+All
+
+Successful
+
+Selected
+
+Errors
+Recent
+Submission and Description
+
+Select
+

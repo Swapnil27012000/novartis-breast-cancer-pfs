@@ -1,0 +1,77 @@
+paths:
+  data_dir: "data"
+  train_csv: "data/train.csv"
+  test_csv: "data/test.csv"
+  sample_submission_csv: "data/sample_submission.csv"
+  train_subtables_dir: "data/train"
+  test_subtables_dir: "data/test"
+  artifacts_dir: "artifacts"
+  submission_path: "submission/submission.csv"
+
+schema:
+  id_col: "USUBJID"
+  stratum_col: "STUDYTYPE"
+  event_col: "PROGRESS"
+  time_col: "PROGRESSDAY"
+  landmark_day: 99
+  subtables:
+    - "VS"
+    - "ECOG"
+    - "ECG"
+    - "QS1"
+    - "QS2"
+    - "PriorMED"
+    - "PriorRAD"
+    - "PriorSUR"
+
+cleaning:
+  qtcf_bounds: [250.0, 700.0]
+
+cv:
+  n_splits: 5
+  n_repeats: 1
+  random_state: 42
+  time_bins: 5
+
+features:
+  use_baseline: true
+  use_longitudinal: true
+  use_prior_history: true
+  drop_zero_train_cols: false
+  normalize_visit_density: true
+
+models:
+  cox_linear:
+    penalizer: 0.5
+    l1_ratio: 0.2
+  lightgbm:
+    objective: "cox"
+    n_estimators: 1000
+    learning_rate: 0.02
+    num_leaves: 15
+    max_depth: 4
+    min_child_samples: 35
+    subsample: 0.75
+    colsample_bytree: 0.5
+    reg_alpha: 1.0
+    reg_lambda: 5.0
+    random_state: 42
+  xgboost:
+    objective: "survival:cox"
+    n_estimators: 1000
+    learning_rate: 0.02
+    max_depth: 3
+    min_child_weight: 15.0
+    subsample: 0.75
+    colsample_bytree: 0.5
+    reg_alpha: 1.0
+    reg_lambda: 5.0
+    random_state: 42
+  catboost:
+    loss_function: "Cox"
+    iterations: 1200
+    learning_rate: 0.02
+    depth: 4
+    l2_leaf_reg: 10.0
+    subsample: 0.75
+    random_seed: 42

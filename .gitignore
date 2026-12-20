@@ -1,0 +1,47 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Testing & linters
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Competition data & generated artifacts (keep directory placeholders)
+data/*.zip
+data/*.csv
+data/train/
+data/test/
+artifacts/*
+!artifacts/.gitkeep
+
+# Generated submissions
+submission/*.csv
+!submission/.gitkeep
+submission.csv
+
+# LightGBM / CatBoost / XGBoost logs
+catboost_info/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
