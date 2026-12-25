@@ -97,19 +97,28 @@ class LGBMCoxModel:
         events_val: Optional[np.ndarray | pd.Series] = None,
     ) -> "LGBMCoxModel":
         self.feature_columns_ = list(X_train.columns)
-        y_tr = _encode_signed_survival_target(times_train, events_train)
-        dtrain = lgb.Dataset(X_train.to_numpy(dtype=np.float64), label=y_tr)
+        y_tr = np.ascontiguousarray(
+            _encode_signed_survival_target(times_train, events_train), dtype=np.float32
+        )
+        X_tr_arr = np.ascontiguousarray(X_train.to_numpy(dtype=np.float32))
+        dtrain = lgb.Dataset(X_tr_arr, label=y_tr, free_raw_data=False)
 
         valid_sets = [dtrain]
         valid_names = ["train"]
         callbacks = [lgb.log_evaluation(period=0)]
 
         if X_val is not None and times_val is not None and events_val is not None:
-            y_va = _encode_signed_survival_target(times_val, events_val)
+            y_va = np.ascontiguousarray(
+                _encode_signed_survival_target(times_val, events_val), dtype=np.float32
+            )
+            X_va_arr = np.ascontiguousarray(
+                X_val[self.feature_columns_].to_numpy(dtype=np.float32)
+            )
             dval = lgb.Dataset(
-                X_val[self.feature_columns_].to_numpy(dtype=np.float64),
+                X_va_arr,
                 label=y_va,
                 reference=dtrain,
+                free_raw_data=False,
             )
             valid_sets.append(dval)
             valid_names.append("valid")
